@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fishing + Skills + PK (1-file Demo)</title>
+  <style>
+    :root{--bg:#0b1020;--panel:#111a33;--text:#e8eeff;--muted:#9bb0ff;--good:#34d399;--warn:#fbbf24;--bad:#fb7185;--accent:#60a5fa}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:radial-gradient(1200px 800px at 70% 20%,#14214a,var(--bg));color:var(--text)}
+    header{padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.18);backdrop-filter:blur(6px)}
+    header .title{font-weight:700}
+    header .pill{font-size:12px;padding:6px 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;color:var(--muted)}
+    main{display:grid;grid-template-columns:360px 1fr;gap:12px;padding:12px;max-width:1200px;margin:0 auto}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.10);border-radius:14px;overflow:hidden}
+    .panel .hd{padding:12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.08)}
+    .panel .bd{padding:12px}
+    .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+    button{cursor:pointer;color:var(--text);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;transition:transform .06s ease,background .15s ease}
+    button:hover{background:rgba(255,255,255,.09)}
+    button:active{transform:translateY(1px)}
+    button.primary{background:rgba(96,165,250,.22);border-color:rgba(96,165,250,.45)}
+    .hint{font-size:12px;color:var(--muted);line-height:1.45}
+    .kv{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px;margin-top:10px}
+    .kv div{padding:8px 10px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(0,0,0,.16)}
+    canvas{width:100%;height:640px;display:block;background:radial-gradient(1000px 600px at 50% 20%,rgba(96,165,250,.10),rgba(0,0,0,.05)),linear-gradient(180deg,rgba(34,211,238,.06),rgba(15,23,42,0) 40%,rgba(0,0,0,.22));border-radius:14px}
+    .bar{height:10px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+    .bar>i{display:block;height:100%;width:0%}
+    .row{display:flex;gap:10px;align-items:center;margin-top:10px}
+    .row label{font-size:12px;color:var(--muted);width:70px}
+    .small{font-size:12px}
+    .kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:2px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.20)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="title">Demo: Câu cá + Kỹ năng + PK</div>
+  <div class="pill">1 file index.html — chạy offline</div>
+  <div class="pill">Fishing: <span class="kbd">Space</span>, skill <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span></div>
+  <div class="pill">Battle: <span class="kbd">A</span><span class="kbd">D</span> <span class="kbd">J</span><span class="kbd">K</span> + skill <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span></div>
+</header>
+<main>
+  <section class="panel">
+    <div class="hd"><b>Bảng điều khiển</b><span class="small" id="modeTag">MODE: Fishing</span></div>
+    <div class="bd">
+      <div class="btnrow">
+        <button class="primary" id="btnFishing">Chế độ Câu cá</button>
+        <button class="primary" id="btnBattle">Chế độ PK</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <div class="hint" style="margin-top:10px"><b>Ý tưởng:</b> Câu cá có <i>Tension</i> + <i>Stamina</i> + <i>Fish HP</i>. PK có damage + stun + dash + ulti + hit stop/shake.</div>
+      <div class="kv">
+        <div>Vàng</div><div id="gold">0</div>
+        <div>Cá bắt được</div><div id="caught">0</div>
+        <div>Combo (PK)</div><div id="combo">0</div>
+        <div>FPS</div><div id="fps">-</div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="row"><label>Tension</label><div class="bar" style="flex:1"><i id="tensionFill" style="background:linear-gradient(90deg,var(--good),var(--warn),var(--bad))"></i></div></div>
+        <div class="row"><label>Stamina</label><div class="bar" style="flex:1"><i id="staminaFill" style="background:linear-gradient(90deg,#22c55e,#60a5fa)"></i></div></div>
+        <div class="row"><label>Fish HP</label><div class="bar" style="flex:1"><i id="fishHpFill" style="background:linear-gradient(90deg,#fb7185,#f97316)"></i></div></div>
+      </div>
+      <div class="hint" style="margin-top:14px"><b>Kỹ năng:</b> 1 Hóa Kình · 2 Kiếm Khí · 3 Long Vương</div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="hd"><b>Game Canvas</b><span class="small" id="subHint">Fishing: giữ Space để kéo cá</span></div>
+    <div class="bd"><canvas id="cv" width="960" height="640"></canvas></div>
+  </section>
+</main>
+<script>
+(()=>{
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const cv=document.getElementById('cv');
+const g=cv.getContext('2d');
+const el=(id)=>document.getElementById(id);
+const goldEl=el('gold'),caughtEl=el('caught'),comboEl=el('combo'),fpsEl=el('fps');
+const modeTag=el('modeTag'),subHint=el('subHint');
+const tensionFill=el('tensionFill'),staminaFill=el('staminaFill'),fishHpFill=el('fishHpFill');
+const key=new Set();
+addEventListener('keydown',e=>{key.add(e.key.toLowerCase()); if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key)) e.preventDefault();},{passive:false});
+addEventListener('keyup',e=>key.delete(e.key.toLowerCase()));
+const vfx={particles:[],flashes:[],shakes:[],addParticle(p){this.particles.push(p)},burst(x,y,n,color,speed=220,life=0.7,size=3){for(let i=0;i<n;i++){const a=rand(0,Math.PI*2);this.addParticle({x,y,vx:Math.cos(a)*rand(speed*.3,speed),vy:Math.sin(a)*rand(speed*.3,speed),life,max:life,size:rand(size*.6,size*1.6),color,drag:2.8})}},ring(x,y,r0,r1,color,life=.25){this.flashes.push({type:'ring',x,y,r0,r1,color,life,max:life})},slash(x,y,len,ang,color,life=.18){this.flashes.push({type:'slash',x,y,len,ang,color,life,max:life})},screenFlash(alpha=.25,color='255,255,255',life=.12){this.flashes.push({type:'screen',alpha,color,life,max:life})},shake(power=8,life=.18){this.shakes.push({power,life,max:life})},update(dt){for(const p of this.particles){p.life-=dt;p.vx*=Math.exp(-p.drag*dt);p.vy*=Math.exp(-p.drag*dt);p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=320*dt}this.particles=this.particles.filter(p=>p.life>0);for(const f of this.flashes)f.life-=dt;this.flashes=this.flashes.filter(f=>f.life>0);for(const s of this.shakes)s.life-=dt;this.shakes=this.shakes.filter(s=>s.life>0)},applyCamera(){let sx=0,sy=0;for(const s of this.shakes){const t=1-s.life/s.max;const amp=(1-t)*s.power;sx+=rand(-amp,amp);sy+=rand(-amp,amp)}return{sx,sy}},draw(ctx){for(const p of this.particles){const t=clamp(p.life/p.max,0,1);ctx.globalAlpha=t;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;for(const f of this.flashes){const t=1-f.life/f.max;const a=1-t;if(f.type==='ring'){const r=lerp(f.r0,f.r1,t);ctx.globalAlpha=a;ctx.strokeStyle=f.color;ctx.lineWidth=6;ctx.beginPath();ctx.arc(f.x,f.y,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}else if(f.type==='slash'){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.ang);ctx.globalAlpha=a;ctx.strokeStyle=f.color;ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-f.len*.5,0);ctx.lineTo(f.len*.5,0);ctx.stroke();ctx.globalAlpha=1;ctx.restore()}else if(f.type==='screen'){ctx.globalAlpha=f.alpha*a;ctx.fillStyle=`rgba(${f.color},1)`;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}}}};
+const state={mode:'fishing',gold:0,caught:0,combo:0,time:0,lastHitTime:0,cd:{s1:0,s2:0,s3:0},fishing:{tension:.25,stamina:1,fishHp:1,fishAng:0,fishPanic:0,snapped:false,fishWeight:1},battle:{player:{x:240,y:470,vx:0,hp:1,face:1,inv:0,dash:0,atk:0},enemy:{x:720,y:470,vx:0,hp:1,face:-1,stun:0,atk:0},projectiles:[],hitStop:0}};
+const setMode=(m)=>{state.mode=m;modeTag.textContent='MODE: '+(m==='fishing'?'Fishing':'Battle');subHint.textContent=m==='fishing'?'Fishing: giữ Space để kéo cá':'Battle: A/D di chuyển, J đánh, K dash'};
+document.getElementById('btnFishing').onclick=()=>setMode('fishing');
+document.getElementById('btnBattle').onclick=()=>setMode('battle');
+document.getElementById('btnReset').onclick=()=>location.reload();
+const canCast=(s)=>state.cd[s]<=0; const setCd=(s,t)=>state.cd[s]=t;
+function castS1(){if(!canCast('s1'))return;setCd('s1',3.5);vfx.screenFlash(.10,'96,165,250',.10);vfx.ring(480,360,20,140,'rgba(96,165,250,.9)',.22);vfx.shake(6,.14);if(state.mode==='fishing'){const f=state.fishing;f.tension=clamp(f.tension-.22,0,1);f.stamina=clamp(f.stamina+.10,0,1);f.fishPanic=Math.max(f.fishPanic,.35);vfx.burst(480,360,28,'rgba(96,165,250,1)',240,.7,3)}else{const p=state.battle.player;p.inv=Math.max(p.inv,.38);p.hp=clamp(p.hp+.05,0,1);vfx.burst(p.x,p.y-40,24,'rgba(96,165,250,1)',260,.7,3)}}
+function damageEnemy(a,stun=0,shake=10){const b=state.battle;const e=b.enemy;e.hp=clamp(e.hp-a,0,1);e.stun=Math.max(e.stun,stun);b.hitStop=Math.max(b.hitStop,.06);vfx.shake(shake,.14);vfx.burst(e.x,e.y-30,26,'rgba(251,191,36,1)',320,.65,3);const t=state.time;if(t-state.lastHitTime<.9)state.combo++;else state.combo=1;state.lastHitTime=t}
+function damagePlayer(a){const b=state.battle;const p=b.player;if(p.inv>0)return;p.hp=clamp(p.hp-a,0,1);p.inv=Math.max(p.inv,.25);b.hitStop=Math.max(b.hitStop,.05);vfx.shake(12,.16);vfx.burst(p.x,p.y-30,26,'rgba(251,113,133,1)',320,.7,3);state.combo=0}
+function castS2(){if(!canCast('s2'))return;setCd('s2',5);vfx.slash(480,320,520,-.15,'rgba(251,191,36,.95)',.18);vfx.shake(10,.16);vfx.burst(480,320,42,'rgba(251,191,36,1)',340,.65,3);if(state.mode==='fishing'){const f=state.fishing;f.fishPanic=Math.max(f.fishPanic,.85);f.fishHp=clamp(f.fishHp-.12,0,1);f.tension=clamp(f.tension-.08,0,1)}else{const b=state.battle,p=b.player,e=b.enemy;const hit=Math.abs(e.x-p.x)<140;if(hit){damageEnemy(.16,.55,18);e.stun=Math.max(e.stun,.55)}}}
+function castS3(){if(!canCast('s3'))return;setCd('s3',11);vfx.screenFlash(.22,'34,211,238',.16);vfx.ring(480,360,40,260,'rgba(34,211,238,.9)',.28);vfx.shake(16,.24);vfx.burst(480,360,80,'rgba(34,211,238,1)',420,.85,3.2);if(state.mode==='fishing'){const f=state.fishing;f.fishHp=clamp(f.fishHp-.35,0,1);f.fishPanic=Math.max(f.fishPanic,1);f.tension=clamp(f.tension-.12,0,1);f.stamina=clamp(f.stamina+.05,0,1)}else{const b=state.battle;for(let i=0;i<10;i++)b.projectiles.push({x:rand(520,920),y:rand(40,180),vx:rand(-40,40),vy:rand(360,520),r:rand(6,12),life:rand(.7,1),color:'rgba(34,211,238,1)',dmg:.06})}}
+function handleSkills(){if(key.has('1')){key.delete('1');castS1()}if(key.has('2')){key.delete('2');castS2()}if(key.has('3')){key.delete('3');castS3()}}
+function fishingUpdate(dt){const f=state.fishing;f.fishAng+=dt*(1.2+f.fishPanic*2.2);const wiggle=Math.sin(f.fishAng)*(0.10+0.22*f.fishPanic);const surge=(Math.sin(f.fishAng*0.65)+1)*.5;const fishPull=(0.14+0.22*surge)*f.fishWeight*(0.8+0.9*f.fishPanic);
+const pulling=key.has(' ');
+if(pulling&&!f.snapped){f.tension+=dt*(0.32+fishPull);f.stamina-=dt*(0.18+0.15*f.fishWeight);const good=(f.tension>0.18&&f.tension<0.62);if(good){f.fishHp-=dt*(0.10+0.08*(0.62-Math.abs(f.tension-0.4)));if(Math.random()<0.25*dt)vfx.burst(480+wiggle*240,360+wiggle*60,3,'rgba(255,255,255,1)',120,.25,2)}else f.stamina-=dt*0.06}else{f.tension-=dt*0.28;f.stamina+=dt*0.10}
+f.fishPanic=Math.max(0,f.fishPanic-dt*0.55);
+f.tension=clamp(f.tension+wiggle*dt*0.25,0,1);f.stamina=clamp(f.stamina,0,1);f.fishHp=clamp(f.fishHp,0,1);
+if(f.tension>0.96&&!f.snapped){f.snapped=true;vfx.screenFlash(.20,'251,113,133',.16);vfx.shake(18,.22);vfx.burst(480,360,90,'rgba(251,113,133,1)',480,.85,3);f.fishHp=clamp(f.fishHp+.22,0,1);f.stamina=clamp(f.stamina-.18,0,1)}
+if(f.snapped){f.tension-=dt*0.75;if(f.tension<=0.20){f.snapped=false;f.tension=0.20}}
+if(f.fishHp<=0.001){state.caught++;const reward=Math.round(30+90*f.fishWeight+rand(0,25));state.gold+=reward;f.fishHp=1;f.stamina=clamp(f.stamina+.25,0,1);f.tension=0.22;f.fishWeight=rand(0.8,1.55);f.fishPanic=0.4;vfx.screenFlash(.14,'52,211,153',.14);vfx.ring(480,360,20,220,'rgba(52,211,153,.95)',.28);vfx.burst(480,360,70,'rgba(52,211,153,1)',380,.85,3)}}
+function fishingDraw(ctx){const f=state.fishing;ctx.fillStyle='rgba(34,211,238,.08)';ctx.fillRect(0,360,cv.width,6);const rodX=140,rodY=210;const hookX=480+Math.sin(f.fishAng)*220*(0.3+f.fishPanic);const hookY=360+Math.sin(f.fishAng*1.6)*50*(0.3+f.fishPanic);
+ctx.strokeStyle=`rgba(255,255,255,${0.25+f.tension*0.55})`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(rodX,rodY);ctx.quadraticCurveTo(260,250,hookX,hookY);ctx.stroke();
+ctx.strokeStyle='rgba(96,165,250,.9)';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(90,250);ctx.lineTo(rodX,rodY);ctx.stroke();
+ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.arc(hookX,hookY,6,0,Math.PI*2);ctx.fill();
+const fishX=hookX+Math.sin(f.fishAng*0.8)*36;const fishY=hookY+40+Math.cos(f.fishAng*1.2)*14;const fishS=28+f.fishWeight*10;ctx.save();ctx.translate(fishX,fishY);ctx.rotate(Math.sin(f.fishAng)*0.25);ctx.fillStyle='rgba(251,191,36,.18)';ctx.beginPath();ctx.ellipse(0,0,fishS*1.1,fishS*0.75,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(0,0,fishS,fishS*0.65,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(15,23,42,.9)';ctx.beginPath();ctx.arc(fishS*0.35,-fishS*0.10,3,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(34,211,238,.45)';ctx.beginPath();ctx.moveTo(-fishS,0);ctx.lineTo(-fishS-18,-12);ctx.lineTo(-fishS-18,12);ctx.closePath();ctx.fill();ctx.restore();
+ctx.fillStyle='rgba(155,176,255,.9)';ctx.font='600 14px system-ui';ctx.fillText('Giữ Space kéo cá · Skill 1/2/3',22,34)}
+function battleUpdate(dt){const b=state.battle;const p=b.player,e=b.enemy;if(b.hitStop>0){b.hitStop-=dt;return}
+p.inv=Math.max(0,p.inv-dt);p.dash=Math.max(0,p.dash-dt);p.atk=Math.max(0,p.atk-dt);e.stun=Math.max(0,e.stun-dt);e.atk=Math.max(0,e.atk-dt);
+const left=key.has('a'),right=key.has('d');let ax=0;if(left)ax-=1;if(right)ax+=1;if(ax) p.face=Math.sign(ax);
+const speed=(p.dash>0)?620:360;p.vx=lerp(p.vx,ax*speed,1-Math.exp(-dt*12));p.x=clamp(p.x+p.vx*dt,80,cv.width-80);
+if(key.has('k')&&p.dash<=0){key.delete('k');p.dash=.22;p.inv=Math.max(p.inv,.20);vfx.slash(p.x,p.y-20,180,p.face>0?0:Math.PI,'rgba(96,165,250,.9)',.14);vfx.burst(p.x,p.y-10,18,'rgba(96,165,250,1)',240,.55,2.6)}
+if(key.has('j')&&p.atk<=0){key.delete('j');p.atk=.24;const hit=Math.abs(e.x-p.x)<90;vfx.slash(p.x+p.face*60,p.y-30,160,p.face>0?0:Math.PI,'rgba(255,255,255,.9)',.12);if(hit&&e.stun<=.05) damageEnemy(.08,.12,10)}
+if(e.hp>0&&p.hp>0){if(e.stun<=.001){const dist=p.x-e.x;e.face=dist>=0?1:-1;const want=Math.abs(dist)>120?Math.sign(dist)*220:0;e.vx=lerp(e.vx,want,1-Math.exp(-dt*8));e.x+=e.vx*dt;if(Math.abs(dist)<120&&e.atk<=0&&Math.random()<.9*dt){e.atk=.45;vfx.slash(e.x+e.face*55,e.y-30,180,e.face>0?0:Math.PI,'rgba(251,113,133,.9)',.14);damagePlayer(.08)}}else e.vx*=Math.exp(-dt*10)}
+for(const pr of b.projectiles){pr.life-=dt;pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;pr.vy+=240*dt;if(pr.y>510){pr.life=0;vfx.ring(pr.x,510,10,90,'rgba(34,211,238,.9)',.18);if(Math.abs(e.x-pr.x)<90) damageEnemy(pr.dmg,.08,8)}}
+b.projectiles=b.projectiles.filter(pr=>pr.life>0);
+if(e.hp<=0){state.gold+=120;vfx.screenFlash(.18,'52,211,153',.16);vfx.burst(e.x,e.y-30,80,'rgba(52,211,153,1)',420,.9,3.2);e.hp=1;e.x=760;e.stun=.6;state.combo=0}
+if(p.hp<=0){vfx.screenFlash(.18,'251,113,133',.16);vfx.burst(p.x,p.y-30,80,'rgba(251,113,133,1)',420,.9,3.2);p.hp=1;p.x=240;p.inv=.8;state.combo=0}}
+function drawFighter(ctx,x,y,color,face,alpha=1){ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(0,18,34,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-18,-40,36,52,10);ctx.fill();ctx.fillStyle='rgba(255,255,255,.92)';ctx.beginPath();ctx.arc(0,-54,16,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(15,23,42,.92)';ctx.beginPath();ctx.arc(face*6,-56,3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(face*12,-22);ctx.lineTo(face*44,-40);ctx.stroke();ctx.restore()}
+if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.beginPath();this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this}}
+function battleDraw(ctx){const b=state.battle,p=b.player,e=b.enemy;ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(0,510,cv.width,4);
+const drawHp=(x,y,w,h,t,col)=>{ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(x,y,w,h);ctx.fillStyle=col;ctx.fillRect(x,y,w*t,h);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.strokeRect(x,y,w,h)};
+drawHp(30,54,360,12,p.hp,'rgba(96,165,250,.9)');drawHp(cv.width-30-360,54,360,12,e.hp,'rgba(251,113,133,.9)');
+drawFighter(ctx,p.x,p.y,'rgba(96,165,250,1)',p.face,p.inv>0?.55:1);drawFighter(ctx,e.x,e.y,'rgba(251,113,133,1)',e.face,e.stun>0?.55:1);
+for(const pr of b.projectiles){ctx.globalAlpha=clamp(pr.life,0,1);ctx.fillStyle=pr.color;ctx.beginPath();ctx.arc(pr.x,pr.y,pr.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ctx.fillStyle='rgba(155,176,255,.9)';ctx.font='600 14px system-ui';ctx.fillText('A/D · J đánh · K dash · Skill 1/2/3',22,34)}
+function syncUI(){goldEl.textContent=state.gold;caughtEl.textContent=state.caught;comboEl.textContent=state.combo;const f=state.fishing;tensionFill.style.width=(f.tension*100).toFixed(1)+'%';staminaFill.style.width=(f.stamina*100).toFixed(1)+'%';fishHpFill.style.width=(f.fishHp*100).toFixed(1)+'%'}
+let last=performance.now(),fpsAcc=0,fpsN=0,fpsT=0;
+function tick(t){const dt=Math.min(.033,(t-last)/1000);last=t;state.time+=dt;state.cd.s1=Math.max(0,state.cd.s1-dt);state.cd.s2=Math.max(0,state.cd.s2-dt);state.cd.s3=Math.max(0,state.cd.s3-dt);
+handleSkills();if(state.mode==='fishing')fishingUpdate(dt);else battleUpdate(dt);vfx.update(dt);
+g.clearRect(0,0,cv.width,cv.height);const cam=vfx.applyCamera();g.save();g.translate(cam.sx,cam.sy);if(state.mode==='fishing')fishingDraw(g);else battleDraw(g);vfx.draw(g);g.restore();syncUI();fpsAcc+=1/dt;fpsN++;fpsT+=dt;if(fpsT>.5){fpsEl.textContent=(fpsAcc/fpsN).toFixed(0);fpsAcc=0;fpsN=0;fpsT=0}requestAnimationFrame(tick)}requestAnimationFrame(tick);
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='f')setMode('fishing');if(k==='b')setMode('battle')});
+})();
+</script>
+</body>
+</html>
